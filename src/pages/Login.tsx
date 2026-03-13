@@ -26,7 +26,7 @@ const GoogleIcon = () => (
 
 const Login = () => {
   const navigate = useNavigate();
-  const { user, loading, signInWithGoogle } = useAuth();
+  const { user, loading, signInWithGoogle, signInWithEnvCustomToken, hasEnvCustomToken } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);
 
@@ -43,6 +43,19 @@ const Login = () => {
     } catch (err: any) {
       if (err?.code === 'auth/popup-closed-by-user') return;
       setError(err?.message ?? 'Something went wrong. Please try again.');
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleCustomTokenSignIn = async () => {
+    setError(null);
+    setSigningIn(true);
+    try {
+      await signInWithEnvCustomToken();
+      navigate('/app');
+    } catch (err: any) {
+      setError(err?.message ?? 'Custom token sign-in failed.');
     } finally {
       setSigningIn(false);
     }
@@ -91,6 +104,17 @@ const Login = () => {
             )}
             {signingIn ? 'Signing in…' : 'Continue with Google'}
           </Button>
+
+          {hasEnvCustomToken && (
+            <Button
+              variant="outline"
+              className="w-full h-12 text-base font-medium border-border/60 hover:bg-muted/50 transition-all"
+              onClick={handleCustomTokenSignIn}
+              disabled={signingIn}
+            >
+              {signingIn ? 'Signing in…' : 'Continue with Custom Token'}
+            </Button>
+          )}
 
           {error && (
             <p className="text-sm text-red-400 text-center">{error}</p>

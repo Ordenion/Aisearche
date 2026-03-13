@@ -30,12 +30,15 @@ async function safeReadJson<T>(res: Response): Promise<T | null> {
 }
 
 export async function submitAudit(payload: AuditSubmitPayload): Promise<AuditSubmitResponse> {
+  const apiBaseUrl = String(import.meta.env.API_URL ?? '').trim().replace(/\/$/, '');
+  const endpoint = apiBaseUrl ? `${apiBaseUrl}/api/audit` : '/api/audit';
+
   // Optional timeout (10s). Remove if you don't want it.
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), 10_000);
 
   try {
-    const res = await fetch('/api/audit', {
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
