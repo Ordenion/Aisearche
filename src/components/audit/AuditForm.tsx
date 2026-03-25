@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
+import { submitAudit } from "@/api/audit";
 
 type AuditFormState = {
   fullName: string;
@@ -13,6 +14,8 @@ const AuditForm = () => {
     websiteUrl: "",
     contactEmail: "",
   });
+  const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const onChange = (key: keyof AuditFormState) => (event: ChangeEvent<HTMLInputElement>) => {
     setForm((prev: AuditFormState) => ({ ...prev, [key]: event.target.value }));
@@ -20,32 +23,19 @@ const AuditForm = () => {
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-
-    const payload = {
-      fullName: form.fullName.trim(),
-      websiteUrl: form.websiteUrl.trim(),
-      contactEmail: form.contactEmail.trim(),
-    };
-
+    setIsSubmitting(true);
     try {
-      const response = await fetch("/api/audit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+      await submitAudit({
+        fullName: form.fullName.trim(),
+        websiteUrl: form.websiteUrl.trim(),
+        contactEmail: form.contactEmail.trim(),
       });
-      const data = (await response.json().catch(() => null)) as
-        | { ok?: boolean; message?: string; error?: string }
-        | null;
-
-      if (!response.ok) {
-        const message = data?.message || data?.error || `Request failed (${response.status})`;
-        throw new Error(message);
-      }
-
-      setForm({ fullName: "", websiteUrl: "", contactEmail: "" });
+      setSubmitted(true);
     } catch (err) {
       console.error(err);
       alert(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -61,49 +51,56 @@ const AuditForm = () => {
           </p>
         </div>
 
-        <form onSubmit={onSubmit} className="mt-10 space-y-7">
-          <div className="space-y-2">
-            <label className="text-sm text-text-muted">Full name*</label>
-            <input
-              type="text"
-              value={form.fullName}
-              onChange={onChange("fullName")}
-              placeholder="Enter your full name..."
-              className="w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-text placeholder:text-[hsl(var(--ink-secondary))] outline-none focus:ring-2 focus:ring-[hsl(var(--glow-green))]"
-              required
-            />
+        {submitted ? (
+          <div className="mt-10 text-center py-12 rounded-2xl border-2 border-border bg-card">
+            <p className="text-2xl font-bold text-foreground">Thanks! We'll be in touch soon.</p>
+            <p className="mt-2 text-text-muted">Check your inbox at {form.contactEmail}</p>
           </div>
+        ) : (
+          <form onSubmit={onSubmit} className="mt-10 space-y-7">
+            <div className="space-y-2">
+              <label className="text-sm text-text-muted">Full name*</label>
+              <input
+                type="text"
+                value={form.fullName}
+                onChange={onChange("fullName")}
+                placeholder="Enter your full name..."
+                className="w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-text placeholder:text-[hsl(var(--ink-secondary))] outline-none focus:ring-2 focus:ring-[hsl(var(--glow-green))]"
+                required
+              />
+            </div>
 
-          <div className="space-y-2">
-            <label className="text-sm text-text-muted">Website URL*</label>
-            <input
-              type="text"
-              value={form.websiteUrl}
-              onChange={onChange("websiteUrl")}
-              placeholder="yourwebsite.com"
-              className="w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-text placeholder:text-[hsl(var(--ink-secondary))] outline-none focus:ring-2 focus:ring-[hsl(var(--glow-green))]"
-              required
-            />
-          </div>
+            <div className="space-y-2">
+              <label className="text-sm text-text-muted">Website URL*</label>
+              <input
+                type="text"
+                value={form.websiteUrl}
+                onChange={onChange("websiteUrl")}
+                placeholder="yourwebsite.com"
+                className="w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-text placeholder:text-[hsl(var(--ink-secondary))] outline-none focus:ring-2 focus:ring-[hsl(var(--glow-green))]"
+                required
+              />
+            </div>
 
-          <div className="space-y-2">
-            <label className="text-sm text-text-muted">Contact email*</label>
-            <input
-              type="email"
-              value={form.contactEmail}
-              onChange={onChange("contactEmail")}
-              placeholder="Your email..."
-              className="w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-text placeholder:text-[hsl(var(--ink-secondary))] outline-none focus:ring-2 focus:ring-[hsl(var(--glow-green))]"
-              required
-            />
-          </div>
+            <div className="space-y-2">
+              <label className="text-sm text-text-muted">Contact email*</label>
+              <input
+                type="email"
+                value={form.contactEmail}
+                onChange={onChange("contactEmail")}
+                placeholder="Your email..."
+                className="w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-text placeholder:text-[hsl(var(--ink-secondary))] outline-none focus:ring-2 focus:ring-[hsl(var(--glow-green))]"
+                required
+              />
+            </div>
 
-          <div className="pt-2 flex justify-end">
-            <Button type="submit" variant="hero" size="xl">
-              Get free AI audit
-            </Button>
-          </div>
-        </form>
+            <div className="pt-2 flex justify-end">
+              <Button type="submit" variant="hero" size="xl" disabled={isSubmitting}>
+                {isSubmitting ? "Sending..." : "Get free AI audit"}
+              </Button>
+            </div>
+          </form>
+        )}
       </div>
     </section>
   );

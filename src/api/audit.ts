@@ -11,8 +11,6 @@ export type AuditSubmitResponse = {
   message?: string;
 };
 
-type ErrorBody = { message?: string; error?: string };
-
 export class ApiError extends Error {
   status: number;
 
@@ -23,49 +21,23 @@ export class ApiError extends Error {
   }
 }
 
-async function safeReadJson<T>(res: Response): Promise<T | null> {
-  const contentType = res.headers.get('content-type') || '';
-  if (!contentType.includes('application/json')) return null;
-  return (await res.json().catch(() => null)) as T | null;
-}
-
 export async function submitAudit(payload: AuditSubmitPayload): Promise<AuditSubmitResponse> {
-  const apiBaseUrl = String(import.meta.env.API_URL ?? '').trim().replace(/\/$/, '');
-  const endpoint = apiBaseUrl ? `${apiBaseUrl}/api/audit` : '/api/audit';
+  const res = await fetch('https://api.web3forms.com/submit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      access_key: import.meta.env.WEB3FORMS_ACCESS_KEY,
+      name: payload.fullName,
+      email: payload.contactEmail,
+      website: payload.websiteUrl,
+    }),
+  });
 
-  // Optional timeout (10s). Remove if you don't want it.
-  const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), 10_000);
+  const data = await res.json();
 
-  try {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    });
-
-    const data = await safeReadJson<AuditSubmitResponse | ErrorBody>(res);
-
-    if (!res.ok) {
-      const msg =
-        (data && 'message' in data && data.message) ||
-        (data && 'error' in data && data.error) ||
-        `Request failed (${res.status})`;
-      throw new ApiError(msg, res.status);
-    }
-
-    // If backend returns no JSON, still treat success as ok:true
-    return (data ?? { ok: true }) as AuditSubmitResponse;
-  } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      throw new ApiError('Request timed out', 408);
-    }
-    throw err;
-  } finally {
-    window.clearTimeout(timeoutId);
+  if (!res.ok || !data.success) {
+    throw new ApiError(data.message ?? 'Failed to send. Please try again.', res.status);
   }
+
+  return { ok: true };
 }

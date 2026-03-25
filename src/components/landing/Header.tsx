@@ -81,12 +81,14 @@ const Header = () => {
                   </Button>
                 </Link>
               )}
-              <Button
-                size="sm"
-                className="bg-[hsl(var(--glow-purple))] text-foreground border-2 border-border px-4 py-2 hover:-translate-y-0.5 active:translate-y-0.5"
-              >
-                Reach Out
-              </Button>
+              <Link to="/audit">
+                <Button
+                  size="sm"
+                  className="bg-[hsl(var(--glow-purple))] text-foreground border-2 border-border px-4 py-2 hover:-translate-y-0.5 active:translate-y-0.5"
+                >
+                  Reach Out
+                </Button>
+              </Link>
             </div>
 
             <button
@@ -147,11 +149,13 @@ const Header = () => {
                       </Button>
                     </Link>
                   )}
-                  <Button
-                    className="w-full justify-center bg-[hsl(var(--glow-purple))] text-foreground border-2 border-border"
-                  >
-                    Reach Out
-                  </Button>
+                  <Link to="/audit" onClick={() => setIsMobileMenuOpen(false)}>
+                    <Button
+                      className="w-full justify-center bg-[hsl(var(--glow-purple))] text-foreground border-2 border-border"
+                    >
+                      Reach Out
+                    </Button>
+                  </Link>
                 </div>
               </nav>
             </div>
